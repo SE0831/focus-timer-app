@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FocusTimer - ポモドーロタイマー</title>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #ff6347;
+            --primary-dark: #e5533d;
+            --work: #ff6347;
+            --short-break: #4fc3f7;
+            --long-break: #66bb6a;
+            --bg-light: #fafafa;
+            --bg-dark: #1a1a2e;
+            --text-light: #333333;
+            --text-dark: #ffffff;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Rubik', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: background 0.5s ease;
+        }
+
+        body.work-mode {
+            background: linear-gradient(135deg, #ff6347 0%, #ff8c69 100%);
+        }
+
+        body.short-break-mode {
+            background: linear-gradient(135deg, #4fc3f7 0%, #29b6f6 100%);
+        }
+
+        body.long-break-mode {
+            background: linear-gradient(135deg, #66bb6a 0%, #43a047 100%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+
+        .logo {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .logo i {
+            font-size: 40px;
+        }
+
+        .quote {
+            font-size: 14px;
+            font-style: italic;
+            opacity: 0.9;
+            margin-top: 10px;
+            min-height: 20px;
+        }
+
+        /* Timer Card */
+        .timer-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        /* Mode Tabs */
+        .mode-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 40px;
+            background: rgba(0, 0, 0, 0.05);
+            padding: 5px;
+            border-radius: 15px;
+        }
+
+        .mode-tab {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--text-light);
+        }
+
+        .mode-tab.active {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .mode-tab.active.work {
+            color: var(--work);
+        }
+
+        .mode-tab.active.short-break {
+            color: var(--short-break);
+        }
+
+        .mode-tab.active.long-break {
+            color: var(--long-break);
+        }
+
+        /* Timer Display */
+        .timer-display {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .timer-circle {
+            width: 250px;
+            height: 250px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .timer-svg {
+            transform: rotate(-90deg);
+        }
+
+        .timer-bg {
+            fill: none;
+            stroke: rgba(0, 0, 0, 0.05);
+            stroke-width: 8;
+        }
+
+        .timer-progress {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 8;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s linear, stroke 0.3s ease;
+        }
+
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .session-info {
+            text-align: center;
+            margin-top: 20px;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        .session-counter {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(0, 0, 0, 0.05);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 15px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            flex: 1;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 99, 71, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(0, 0, 0, 0.1);
+            color: var(--text-light);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 0, 0, 0.15);
+        }
+
+        /* Tasks Section */
+        .tasks-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .tasks-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .tasks-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-light);
+        }
+
+        .task-input-wrapper {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-radius: 12px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .task-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn-add-task {
+            padding: 12px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-add-task:hover {
+            background: var(--primary-dark);
+        }
+
+        .task-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 10px;
+            margin-bottom: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .task-item:hover {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(0, 0, 0, 0.2);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .task-checkbox.checked {
+            background: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .task-checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 12px;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        .task-text.completed {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+
+        .task-pomodoros {
+            display: flex;
+            gap: 3px;
+        }
+
+        .pomodoro-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            opacity: 0.3;
+        }
+
+        .pomodoro-dot.completed {
+            opacity: 1;
+        }
+
+        .task-delete {
+            color: rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .task-delete:hover {
+            color: var(--primary);
+        }
+
+        /* Stats Card */
+        .stats-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            text-align: center;
+        }
+
+        .stat-item {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 15px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-light);
+            opacity: 0.7;
+        }
+
+        /* Settings Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+        }
+
+        .setting-group {
+            margin-bottom: 20px;
+        }
+
+        .setting-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-light);
+        }
+
+        .setting-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .setting-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: white;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--primary);
+            font-size: 20px;
+        }
+
+        .fab:hover {
+            transform: scale(1.1);
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            display: none;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification.show {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .timer-card {
+                padding: 30px 20px;
+            }
+
+            .timer-circle {
+                width: 200px;
+                height: 200px;
+            }
+
+            .timer-text {
+                font-size: 36px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+<body class="work-mode">
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <i class="fas fa-tomato"></i>
+                FocusTimer
+            </div>
+            <div class="quote" id="quote">「集中は成功への第一歩」</div>
+        </div>
+
+        <!-- Timer Card -->
+        <div class="timer-card">
+            <!-- Mode Tabs -->
+            <div class="mode-tabs">
+                <button class="mode-tab active work" onclick="switchMode('work')">
+                    作業
+                </button>
+                <button class="mode-tab short-break" onclick="switchMode('shortBreak')">
+                    小休憩
+                </button>
+                <button class="mode-tab long-break" onclick="switchMode('longBreak')">
+                    長休憩
+                </button>
+            </div>
+
+            <!-- Timer Display -->
+            <div class="timer-display">
+                <div class="timer-circle">
+                    <svg width="250" height="250" class="timer-svg">
+                        <circle cx="125" cy="125" r="120" class="timer-bg"></circle>
+                        <circle cx="125" cy="125" r="120" class="timer-progress" 
+                                stroke-dasharray="754" 
+                                stroke-dashoffset="0"
+                                id="timerProgress"></circle>
+                    </svg>
+                    <div class="timer-text" id="timerText">25:00</div>
+                </div>
+                <div class="session-info">
+                    <div class="session-counter">
+                        <i class="fas fa-fire"></i>
+                        セッション <span id="sessionCount">0</span> / 4
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="controls">
+                <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">
+                    <i class="fas fa-play"></i>
+                    開始
+                </button>
+                <button class="btn btn-secondary" onclick="resetTimer()">
+                    <i class="fas fa-redo"></i>
+                    リセット
+                </button>
+                <button class="btn btn-secondary" onclick="skipMode()">
+                    <i class="fas fa-forward"></i>
+                    スキップ
+                </button>
+            </div>
+        </div>
+
+        <!-- Tasks Card -->
+        <div class="tasks-card">
+            <div class="tasks-header">
+                <h3 class="tasks-title">
+                    <i class="fas fa-tasks"></i>
+                    タスクリスト
+                </h3>
+                <button class="btn btn-secondary" style="padding: 8px 15px; font-size: 12px;" onclick="clearCompletedTasks()">
+                    完了済みを削除
+                </button>
+            </div>
+            
+            <div class="task-input-wrapper">
+                <input type="text" class="task-input" id="taskInput" placeholder="タスクを入力..." onkeypress="handleTaskKeyPress(event)">
+                <button class="btn-add-task" onclick="addTask()">
+                    <i class="fas fa-plus"></i>
+                </button>
+            </div>
+
+            <div class="task-list" id="taskList">
+                <!-- Tasks will be added here -->
+            </div>
+        </div>
+
+        <!-- Stats Card -->
+        <div class="stats-card">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="todayFocus">0</div>
+                    <div class="stat-label">今日の集中時間（分）</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="todaySessions">0</div>
+                    <div class="stat-label">完了セッション</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="todayTasks">0</div>
+                    <div class="stat-label">完了タスク</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">設定</h2>
+                <button class="modal-close" onclick="closeSettings()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">作業時間（分）</label>
+                <input type="number" class="setting-input" id="workDuration" value="25" min="1" max="60">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">小休憩時間（分）</label>
+                <input type="number" class="setting-input" id="shortBreakDuration" value="5" min="1" max="30">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">長休憩時間（分）</label>
+                <input type="number" class="setting-input" id="longBreakDuration" value="15" min="1" max="60">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">長休憩までのセッション数</label>
+                <input type="number" class="setting-input" id="sessionsBeforeLongBreak" value="4" min="2" max="10">
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">
+                    <input type="checkbox" id="soundEnabled" checked> 通知音を有効にする
+                </label>
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">
+                    <input type="checkbox" id="notificationEnabled" checked> デスクトップ通知を有効にする
+                </label>
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%;" onclick="saveSettings()">
+                設定を保存
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Action Button -->
+    <div class="fab" onclick="openSettings()">
+        <i class="fas fa-cog"></i>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <i class="fas fa-bell"></i>
+        <span id="notificationText">時間です！</span>
+    </div>
+
+    <script>
+        // State
+        let currentMode = 'work';
+        let isRunning = false;
+        let timeLeft = 25 * 60; // seconds
+        let sessionCount = 0;
+        let tasks = [];
+        let currentTaskId = null;
+        let interval = null;
+
+        // Settings
+        let settings = {
+            workDuration: 25,
+            shortBreakDuration: 5,
+            longBreakDuration: 15,
+            sessionsBeforeLongBreak: 4,
+            soundEnabled: true,
+            notificationEnabled: true
+        };
+
+        // Quotes
+        const quotes = [
+            '「集中は成功への第一歩」',
+            '「小さな進歩も、進歩は進歩」',
+            '「今この瞬間に集中しよう」',
+            '「一歩ずつ、確実に前へ」',
+            '「休憩も仕事の一部」',
+            '「継続は力なり」',
+            '「今日の努力は明日の成果」',
+            '「集中力は筋肉のように鍛えられる」'
+        ];
+
+        // Initialize
+        function init() {
+            loadSettings();
+            loadTasks();
+            loadStats();
+            updateDisplay();
+            requestNotificationPermission();
+            setRandomQuote();
+        }
+
+        // Load settings from localStorage
+        function loadSettings() {
+            const saved = localStorage.getItem('pomodoroSettings');
+            if (saved) {
+                settings = { ...settings, ...JSON.parse(saved) };
+                applySettings();
+            }
+        }
+
+        // Save settings
+        function saveSettings() {
+            settings.workDuration = parseInt(document.getElementById('workDuration').value);
+            settings.shortBreakDuration = parseInt(document.getElementById('shortBreakDuration').value);
+            settings.longBreakDuration = parseInt(document.getElementById('longBreakDuration').value);
+            settings.sessionsBeforeLongBreak = parseInt(document.getElementById('sessionsBeforeLongBreak').value);
+            settings.soundEnabled = document.getElementById('soundEnabled').checked;
+            settings.notificationEnabled = document.getElementById('notificationEnabled').checked;
+            
+            localStorage.setItem('pomodoroSettings', JSON.stringify(settings));
+            
+            if (currentMode === 'work') {
+                timeLeft = settings.workDuration * 60;
+            } else if (currentMode === 'shortBreak') {
+                timeLeft = settings.shortBreakDuration * 60;
+            } else {
+                timeLeft = settings.longBreakDuration * 60;
+            }
+            
+            updateDisplay();
+            closeSettings();
+        }
+
+        // Apply settings
+        function applySettings() {
+            document.getElementById('workDuration').value = settings.workDuration;
+            document.getElementById('shortBreakDuration').value = settings.shortBreakDuration;
+            document.getElementById('longBreakDuration').value = settings.longBreakDuration;
+            document.getElementById('sessionsBeforeLongBreak').value = settings.sessionsBeforeLongBreak;
+            document.getElementById('soundEnabled').checked = settings.soundEnabled;
+            document.getElementById('notificationEnabled').checked = settings.notificationEnabled;
+        }
+
+        // Switch mode
+        function switchMode(mode) {
+            if (isRunning) {
+                if (!confirm('タイマーを停止してモードを切り替えますか？')) {
+                    return;
+                }
+                stopTimer();
+            }
+            
+            currentMode = mode;
+            
+            // Update UI
+            document.querySelectorAll('.mode-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Update body class
+            document.body.className = '';
+            if (mode === 'work') {
+                document.body.classList.add('work-mode');
+                timeLeft = settings.workDuration * 60;
+            } else if (mode === 'shortBreak') {
+                document.body.classList.add('short-break-mode');
+                timeLeft = settings.shortBreakDuration * 60;
+            } else {
+                document.body.classList.add('long-break-mode');
+                timeLeft = settings.longBreakDuration * 60;
+            }
+            
+            // Update progress color
+            updateProgressColor();
+            updateDisplay();
+        }
+
+        // Toggle timer
+        function toggleTimer() {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        }
+
+        // Start timer
+        function startTimer() {
+            isRunning = true;
+            document.getElementById('startBtn').innerHTML = '<i class="fas fa-pause"></i> 一時停止';
+            
+            interval = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+                
+                if (timeLeft <= 0) {
+                    completeSession();
+                }
+            }, 1000);
+        }
+
+        // Pause timer
+        function pauseTimer() {
+            isRunning = false;
+            clearInterval(interval);
+            document.getElementById('startBtn').innerHTML = '<i class="fas fa-play"></i> 再開';
+        }
+
+        // Stop timer
+        function stopTimer() {
+            isRunning = false;
+            clearInterval(interval);
+            document.getElementById('startBtn').innerHTML = '<i class="fas fa-play"></i> 開始';
+        }
+
+        // Reset timer
+        function resetTimer() {
+            stopTimer();
+            
+            if (currentMode === 'work') {
+                timeLeft = settings.workDuration * 60;
+            } else if (currentMode === 'shortBreak') {
+                timeLeft = settings.shortBreakDuration * 60;
+            } else {
+                timeLeft = settings.longBreakDuration * 60;
+            }
+            
+            updateDisplay();
+        }
+
+        // Skip mode
+        function skipMode() {
+            if (confirm('このセッションをスキップしますか？')) {
+                completeSession();
+            }
+        }
+
+        // Complete session
+        function completeSession() {
+            stopTimer();
+            
+            if (currentMode === 'work') {
+                sessionCount++;
+                updateStats('session');
+                
+                // Update current task
+                if (currentTaskId) {
+                    const task = tasks.find(t => t.id === currentTaskId);
+                    if (task) {
+                        task.pomodoros++;
+                        saveTasks();
+                        renderTasks();
+                    }
+                }
+                
+                // Check if long break
+                if (sessionCount % settings.sessionsBeforeLongBreak === 0) {
+                    showNotification('長休憩の時間です！');
+                    switchModeAuto('longBreak');
+                } else {
+                    showNotification('小休憩の時間です！');
+                    switchModeAuto('shortBreak');
+                }
+            } else {
+                showNotification('作業を再開しましょう！');
+                switchModeAuto('work');
+            }
+            
+            playSound();
+        }
+
+        // Auto switch mode
+        function switchModeAuto(mode) {
+            currentMode = mode;
+            
+            // Update tabs
+            document.querySelectorAll('.mode-tab').forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.classList.contains(mode === 'shortBreak' ? 'short-break' : mode === 'longBreak' ? 'long-break' : 'work')) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            // Update body class
+            document.body.className = '';
+            if (mode === 'work') {
+                document.body.classList.add('work-mode');
+                timeLeft = settings.workDuration * 60;
+            } else if (mode === 'shortBreak') {
+                document.body.classList.add('short-break-mode');
+                timeLeft = settings.shortBreakDuration * 60;
+            } else {
+                document.body.classList.add('long-break-mode');
+                timeLeft = settings.longBreakDuration * 60;
+            }
+            
+            updateProgressColor();
+            updateDisplay();
+            
+            // Auto start if enabled
+            setTimeout(() => {
+                if (confirm('次のセッションを開始しますか？')) {
+                    startTimer();
+                }
+            }, 1000);
+        }
+
+        // Update display
+        function updateDisplay() {
+            // Update timer text
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timerText').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Update progress
+            const totalTime = currentMode === 'work' ? settings.workDuration * 60 :
+                            currentMode === 'shortBreak' ? settings.shortBreakDuration * 60 :
+                            settings.longBreakDuration * 60;
+            const progress = (totalTime - timeLeft) / totalTime;
+            const circumference = 2 * Math.PI * 120;
+            const offset = circumference - (progress * circumference);
+            document.getElementById('timerProgress').style.strokeDashoffset = offset;
+            
+            // Update session count
+            document.getElementById('sessionCount').textContent = sessionCount;
+            
+            // Update title
+            document.title = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')} - FocusTimer`;
+        }
+
+        // Update progress color
+        function updateProgressColor() {
+            const progress = document.getElementById('timerProgress');
+            if (currentMode === 'work') {
+                progress.style.stroke = 'var(--work)';
+            } else if (currentMode === 'shortBreak') {
+                progress.style.stroke = 'var(--short-break)';
+            } else {
+                progress.style.stroke = 'var(--long-break)';
+            }
+        }
+
+        // Tasks Management
+        function loadTasks() {
+            const saved = localStorage.getItem('pomodoroTasks');
+            if (saved) {
+                tasks = JSON.parse(saved);
+                renderTasks();
+            }
+        }
+
+        function saveTasks() {
+            localStorage.setItem('pomodoroTasks', JSON.stringify(tasks));
+        }
+
+        function addTask() {
+            const input = document.getElementById('taskInput');
+            const text = input.value.trim();
+            
+            if (text) {
+                const task = {
+                    id: Date.now(),
+                    text: text,
+                    completed: false,
+                    pomodoros: 0
+                };
+                
+                tasks.unshift(task);
+                saveTasks();
+                renderTasks();
+                input.value = '';
+            }
+        }
+
+        function handleTaskKeyPress(e) {
+            if (e.key === 'Enter') {
+                addTask();
+            }
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                if (task.completed) {
+                    updateStats('task');
+                }
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderTasks();
+        }
+
+        function clearCompletedTasks() {
+            tasks = tasks.filter(t => !t.completed);
+            saveTasks();
+            renderTasks();
+        }
+
+        function selectTask(id) {
+            currentTaskId = id;
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('taskList');
+            
+            if (tasks.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">タスクがありません</div>';
+                return;
+            }
+            
+            container.innerHTML = tasks.map(task => `
+                <div class="task-item ${currentTaskId === task.id ? 'selected' : ''}" onclick="selectTask(${task.id})">
+                    <div class="task-checkbox ${task.completed ? 'checked' : ''}" 
+                         onclick="event.stopPropagation(); toggleTask(${task.id})"></div>
+                    <div class="task-text ${task.completed ? 'completed' : ''}">${task.text}</div>
+                    <div class="task-pomodoros">
+                        ${Array(Math.min(task.pomodoros, 4)).fill('').map(() => 
+                            '<div class="pomodoro-dot completed"></div>'
+                        ).join('')}
+                    </div>
+                    <i class="fas fa-trash task-delete" 
+                       onclick="event.stopPropagation(); deleteTask(${task.id})"></i>
+                </div>
+            `).join('');
+        }
+
+        // Stats Management
+        function loadStats() {
+            const today = new Date().toDateString();
+            const saved = localStorage.getItem('pomodoroStats');
+            
+            if (saved) {
+                const stats = JSON.parse(saved);
+                if (stats.date === today) {
+                    document.getElementById('todayFocus').textContent = stats.focusTime || 0;
+                    document.getElementById('todaySessions').textContent = stats.sessions || 0;
+                    document.getElementById('todayTasks').textContent = stats.tasks || 0;
+                } else {
+                    resetStats();
+                }
+            }
+        }
+
+        function updateStats(type) {
+            const today = new Date().toDateString();
+            const saved = localStorage.getItem('pomodoroStats');
+            let stats = saved ? JSON.parse(saved) : { date: today, focusTime: 0, sessions: 0, tasks: 0 };
+            
+            if (stats.date !== today) {
+                stats = { date: today, focusTime: 0, sessions: 0, tasks: 0 };
+            }
+            
+            if (type === 'session') {
+                stats.sessions++;
+                stats.focusTime += settings.workDuration;
+                document.getElementById('todayFocus').textContent = stats.focusTime;
+                document.getElementById('todaySessions').textContent = stats.sessions;
+            } else if (type === 'task') {
+                stats.tasks++;
+                document.getElementById('todayTasks').textContent = stats.tasks;
+            }
+            
+            localStorage.setItem('pomodoroStats', JSON.stringify(stats));
+        }
+
+        function resetStats() {
+            const today = new Date().toDateString();
+            const stats = { date: today, focusTime: 0, sessions: 0, tasks: 0 };
+            localStorage.setItem('pomodoroStats', JSON.stringify(stats));
+            
+            document.getElementById('todayFocus').textContent = 0;
+            document.getElementById('todaySessions').textContent = 0;
+            document.getElementById('todayTasks').textContent = 0;
+        }
+
+        // Notifications
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        function showNotification(message) {
+            // Visual notification
+            const notification = document.getElementById('notification');
+            document.getElementById('notificationText').textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+            
+            // Desktop notification
+            if (settings.notificationEnabled && 'Notification' in window && Notification.permission === 'granted') {
+                new Notification('FocusTimer', {
+                    body: message,
+                    icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🍅</text></svg>'
+                });
+            }
+        }
+
+        function playSound() {
+            if (settings.soundEnabled) {
+                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZizYIHmm98OScTgwOUq');
+                audio.play();
+            }
+        }
+
+        // Settings Modal
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('show');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        // Random quote
+        function setRandomQuote() {
+            const quote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('quote').textContent = quote;
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', init);
+
+        // Close modal on outside click
+        window.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('show');
+            }
+        });
+
+        // Prevent closing tab accidentally
+        window.addEventListener('beforeunload', function(e) {
+            if (isRunning) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    </script>
+</body>
+</html>
